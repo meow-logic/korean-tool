@@ -10,8 +10,11 @@ Output:
 """
 
 import sys
+import os
 import json
 import re
+import subprocess
+import tempfile
 from pathlib import Path
 
 import whisper
@@ -22,10 +25,14 @@ import whisper
 
 MODEL_NAME = "large-v3"
 LANGUAGE = "ko"
-INITIAL_PROMPT = "한국어 듣기 연습입니다. 두 사람의 대화입니다."
+
+# Generic prompt — strong enough to nudge Whisper toward Korean tokenization,
+# weak enough that it won't hallucinate the prompt back when audio is challenging.
+# Avoid topic-specific prompts here (e.g. "두 사람의 대화") — they bias the model
+# toward expecting that format and cause hallucination on non-matching audio.
+INITIAL_PROMPT = "한국어 음성입니다."
 
 # Filter thresholds for catching Whisper hallucinations.
-# Segments worse than these are dropped.
 MIN_AVG_LOGPROB = -0.5      # closer to 0 = more confident; below -0.5 = suspect
 MAX_NO_SPEECH_PROB = 0.3    # high values = likely silence/noise/hallucination
 
@@ -33,21 +40,101 @@ MAX_NO_SPEECH_PROB = 0.3    # high values = likely silence/noise/hallucination
 SENTENCE_END_PATTERN = re.compile(r'(?<=[.?!])\s+')
 
 # ─────────────────────────────────────────────────────────────────────
+# Audio preprocessing
+# ─────────────────────────────────────────────────────────────────────
+
+def get_duration(audio_path: Path) -> float:
+    """Return the duration of an audio file in seconds, via ffprobe."""
+    cmd = [
+        "ffprobe", "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        str(audio_path),
+    ]
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        return float(result.stdout.strip())
+    except (subprocess.CalledProcessError, ValueError):
+        return 0.0
+
+
+def trim_leading_silence(audio_path: Path) -> Path:
+    """
+    Use ffmpeg to trim leading silence to a temp file.
+
+    Why this exists: Whisper's internal voice-activity detection (VAD) tends to
+    miss short opening utterances that come right after a stretch of silence.
+    Feeding it audio that "starts hot" (no leading silence) makes the VAD land
+    directly on real speech instead of waking up too late and dropping content.
+    """
+    tmp_fd, tmp_name = tempfile.mkstemp(suffix=audio_path.suffix)
+    os.close(tmp_fd)  # close the file descriptor; ffmpeg will write to the path
+    tmp_path = Path(tmp_name)
+
+    cmd = [
+        "ffmpeg", "-y", "-loglevel", "error",
+        "-i", str(audio_path),
+        "-af", "silenceremove=start_periods=1:start_duration=0.2:start_threshold=-40dB",
+        str(tmp_path),
+    ]
+    subprocess.run(cmd, check=True)
+    return tmp_path
+
+
+def shift_timestamps(result: dict, offset: float) -> None:
+    """
+    Add `offset` seconds to every timestamp in the Whisper result.
+
+    Used to undo the time shift introduced by trimming leading silence: after
+    trimming, Whisper's timestamps are relative to the trimmed file, but the
+    UI plays the ORIGINAL file. Adding back the trimmed amount re-aligns
+    transcript timestamps with original audio.
+    """
+    if offset <= 0:
+        return
+    for seg in result.get("segments", []):
+        seg["start"] += offset
+        seg["end"] += offset
+        for word in seg.get("words", []):
+            word["start"] += offset
+            word["end"] += offset
+
+# ─────────────────────────────────────────────────────────────────────
 # Main pipeline
 # ─────────────────────────────────────────────────────────────────────
 
 def transcribe_audio(audio_path: Path) -> dict:
-    """Run Whisper on the audio file and return the raw result."""
+    """Run Whisper on the audio file and return the result with timestamps
+    aligned to the original (un-trimmed) audio."""
     print(f"Loading Whisper {MODEL_NAME}...")
     model = whisper.load_model(MODEL_NAME)
-    print(f"Transcribing {audio_path.name}...")
-    result = model.transcribe(
-        str(audio_path),
-        language=LANGUAGE,
-        word_timestamps=True,
-        initial_prompt=INITIAL_PROMPT,
-        verbose=False,
-    )
+
+    print("Trimming leading silence...")
+    orig_duration = get_duration(audio_path)
+    trimmed = trim_leading_silence(audio_path)
+    trimmed_duration = get_duration(trimmed)
+    offset = max(0.0, orig_duration - trimmed_duration)
+
+    if offset > 0:
+        print(f"  Trimmed {offset:.2f}s of leading silence; "
+              f"will shift timestamps to align with original audio.")
+
+    try:
+        print(f"Transcribing {audio_path.name}...")
+        result = model.transcribe(
+            str(trimmed),
+            language=LANGUAGE,
+            word_timestamps=True,
+            initial_prompt=INITIAL_PROMPT,
+            condition_on_previous_text=False,  # each chunk independent; prevents error cascade
+            verbose=False,
+        )
+    finally:
+        trimmed.unlink(missing_ok=True)
+
+    # Re-align timestamps with original audio so the UI's audio player stays in sync.
+    shift_timestamps(result, offset)
+
     return result
 
 
