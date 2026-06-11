@@ -1,7 +1,7 @@
-# Korean Learning Tool
+# Korean Learning Tool for CJK Speakers
 
 Personal tool for transcribing Korean audio (e.g. Duolingo lessons) and
-generating Japanese-mediated grammar breakdowns, plus a local web UI for study.
+generating Japanese-mediated grammar breakdowns, plus corresponding Chinese characters (if any), and a local web UI for study.
 
 ## Setup (one time)
 
@@ -30,7 +30,7 @@ Supported extensions: `.m4a`, `.mp3`, `.mov`, `.mp4`, `.wav`.
 
 ```
 audio/lesson_02.m4a       → lesson ID is "lesson_02"
-audio/2026-06-10_food.m4a → lesson ID is "2026-06-10_food"
+audio/061126_ending.m4a → lesson ID is "061126_ending"
 ```
 
 **2. Transcribe** (a few minutes on CPU):
@@ -76,8 +76,7 @@ uvicorn server.app:app --reload
 ## Using the UI
 
 - Click a sentence on the left to load its breakdown and jump audio to that point.
-- Press play on the audio — the currently-spoken sentence highlights and scrolls
-  into view in the left list.
+- Press play on the audio, the currently-spoken sentence highlights and scrolls into view in the left list.
 - The breakdown panel only changes when you explicitly click a sentence
   (so reading isn't yanked by playback).
 
@@ -106,8 +105,7 @@ Things to add when actual usage reveals they're worth the effort.
 
 **Features**
 
-- [ ] Mark sentences as "mastered" — they collapse or fade in the sentence list so
-      you can focus on what you still need to study.
+- [ ] Mark sentences as "mastered" — they collapse or fade in the sentence list so you can focus on what you still need to study.
 - [ ] Anki / flashcard export of selected vocab and sentences (via `genanki`).
 - [ ] Word-level audio replay — click a word in the breakdown, hear just that word
       (the JSON already has word-level timestamps, just needs UI wiring).
@@ -116,6 +114,14 @@ Things to add when actual usage reveals they're worth the effort.
 - [ ] Library / lesson picker view at `/` so you don't have to remember lesson IDs.
 - [ ] Speaker diarization (WhisperX) for two-person dialogues, so the transcript
       shows "A: ... / B: ..." instead of one block.
+
+**Architecture** 
+
+- [ ] **Auto-process pipeline** — watcher (watchdog) or `scripts/process_pending.sh` that runs transcribe+breakdown for any audio file lacking a transcript
+- [ ] **Migrate structured data to SQLite** (pet-project learning goal):
+  - Schema: `lessons`, `sentences`, later `vocab`, `review_log`
+  - Files (audio, breakdown.md) stay on disk; DB stores metadata + paths
+  - Enables the mastery tracking, Anki export, and cross-lesson search features below.
 
 **Maybe / open question**
 
