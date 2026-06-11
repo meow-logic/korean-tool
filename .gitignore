@@ -1,0 +1,19 @@
+# Secrets — never commit
+.env
+
+# Python virtual env
+venv/
+__pycache__/
+*.pyc
+
+# Generated content
+audio/*.m4a
+audio/*.mov
+audio/*.mp4
+transcripts/*.json
+transcripts/*.txt
+breakdowns/*.md
+output/
+
+# OS junk
+.DS_Store

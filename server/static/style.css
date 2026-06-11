@@ -1,0 +1,276 @@
+/* ─────────────────────────────────────────────────────────────────────
+   Korean study tool — notebook aesthetic
+   ───────────────────────────────────────────────────────────────────── */
+
+:root {
+  --bg: #FAFAF7;
+  --surface: #FFFFFF;
+  --ink: #1F2024;
+  --ink-muted: #707074;
+  --rule: #E5E5E0;
+  --rule-strong: #D4D2CB;
+  --accent: #2C5F5D;
+  --accent-bg: #E8F0EF;
+  --accent-ink: #1A4543;
+  --warn: #B5572A;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --font-cjk: "Apple SD Gothic Neo", "Noto Sans KR", "Hiragino Sans",
+              "PingFang SC", "Noto Sans CJK", var(--font-ui);
+  --font-mono: "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+  --topbar-h: 64px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* All CJK text gets the CJK stack */
+.cjk, .breakdown-panel, .sentence-text { font-family: var(--font-cjk); }
+
+/* ─── Top bar ────────────────────────────────────────────────────────── */
+
+.top-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+.lesson-meta {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.lesson-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+}
+
+.lesson-id {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+#audio {
+  flex: 1;
+  max-width: 600px;
+  height: 36px;
+}
+
+/* ─── Main grid ──────────────────────────────────────────────────────── */
+
+.study-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px) 1fr;
+  height: calc(100vh - var(--topbar-h));
+}
+
+/* ─── Sentence list (left) ───────────────────────────────────────────── */
+
+.sentence-list {
+  background: var(--surface);
+  border-right: 1px solid var(--rule);
+  overflow-y: auto;
+  padding: 16px 0;
+}
+
+.sentence-item {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 12px;
+  padding: 12px 20px 12px 16px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.sentence-item:hover {
+  background: rgba(44, 95, 93, 0.04);
+}
+
+.sentence-item.is-playing {
+  background: var(--accent-bg);
+  border-left-color: var(--accent);
+}
+
+.sentence-item.is-active {
+  background: var(--accent-bg);
+  border-left-color: var(--accent);
+}
+
+.sentence-item.is-playing.is-active {
+  background: var(--accent-bg);
+  box-shadow: inset 0 0 0 1px rgba(44, 95, 93, 0.12);
+}
+
+.sentence-num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+  padding-top: 3px;
+  text-align: right;
+}
+
+.sentence-body {
+  min-width: 0;
+}
+
+.sentence-text {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+  margin-bottom: 4px;
+  /* Allow wrapping but avoid breaking inside words */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.sentence-timestamp {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+
+.is-playing .sentence-timestamp { color: var(--accent-ink); }
+
+/* ─── Breakdown panel (right) ────────────────────────────────────────── */
+
+.breakdown-panel {
+  overflow-y: auto;
+  padding: 32px 48px 64px;
+  max-width: 920px;
+}
+
+.empty-state {
+  color: var(--ink-muted);
+  padding: 24px;
+  font-style: italic;
+}
+
+.sentence-list .empty-state { padding: 16px 20px; }
+
+/* Markdown content styling */
+.breakdown-content {
+  font-family: var(--font-cjk);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.breakdown-content h1,
+.breakdown-content h2,
+.breakdown-content h3,
+.breakdown-content h4 {
+  font-family: var(--font-cjk);
+  color: var(--ink);
+  margin-top: 1.8em;
+  margin-bottom: 0.6em;
+  line-height: 1.3;
+}
+
+.breakdown-content h1 { font-size: 20px; font-weight: 600; }
+.breakdown-content h2 { font-size: 17px; font-weight: 600; }
+.breakdown-content h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  margin-top: 1.6em;
+}
+
+.breakdown-content hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 1.5em 0;
+}
+
+.breakdown-content p { margin: 0.6em 0; }
+
+.breakdown-content code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: rgba(0, 0, 0, 0.04);
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: var(--ink);
+}
+
+.breakdown-content strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Tables — critical for the trilingual breakdowns */
+.breakdown-content table {
+  border-collapse: collapse;
+  margin: 0.8em 0 1.4em;
+  width: auto;
+  max-width: 100%;
+  font-size: 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+}
+
+.breakdown-content th,
+.breakdown-content td {
+  padding: 8px 14px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+}
+
+.breakdown-content th:last-child,
+.breakdown-content td:last-child { border-right: none; }
+
+.breakdown-content tr:last-child td { border-bottom: none; }
+
+.breakdown-content th {
+  background: rgba(44, 95, 93, 0.06);
+  font-weight: 600;
+  color: var(--accent-ink);
+  font-size: 13px;
+}
+
+.breakdown-content blockquote {
+  border-left: 3px solid var(--rule-strong);
+  padding-left: 16px;
+  color: var(--ink-muted);
+  margin: 1em 0;
+}
+
+/* Source/timestamp header at top of each breakdown */
+.breakdown-content > p:first-of-type code,
+.breakdown-meta {
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+/* The 【原文】... bracket headings get a small distinctive treatment */
+.breakdown-content p:has(strong) { /* fallback if :has unsupported, no-op */ }
+
+/* Scrollbars — keep them inconspicuous */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 5px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ink-muted); }

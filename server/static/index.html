@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>한국어 공부</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="lesson-meta">
+      <span class="lesson-label">Lesson</span>
+      <span class="lesson-id" id="lesson-title">—</span>
+    </div>
+    <audio id="audio" controls preload="metadata"></audio>
+  </header>
+
+  <main class="study-grid">
+    <aside class="sentence-list" id="sentence-list">
+      <div class="empty-state">Loading…</div>
+    </aside>
+
+    <section class="breakdown-panel" id="breakdown-panel">
+      <div class="empty-state">Click a sentence on the left to see its breakdown.</div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+openai-whisper
+anthropic
+python-dotenv
+fastapi
+uvicorn[standard]
