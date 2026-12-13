@@ -20,7 +20,7 @@ from dotenv import load_dotenv
 # Configuration
 # ─────────────────────────────────────────────────────────────────────
 
-MODEL = "claude-sonnet-4-5"   # mid-tier, good enough for breakdown task
+MODEL = "claude-sonnet-5-5"   # mid-tier, good enough for breakdown task
 MAX_TOKENS = 2000              # breakdowns are typically 800-1500 tokens
 
 # ─────────────────────────────────────────────────────────────────────
@@ -63,12 +63,15 @@ def call_claude(client: Anthropic, system_prompt: str, sentence_text: str) -> st
         model=MODEL,
         max_tokens=MAX_TOKENS,
         system=system_prompt,
+        thinking={"type": "between_tools"},  # structured task doesn't need reasoning tokens
         messages=[
             {"role": "user", "content": sentence_text}
         ],
     )
-    # Response content is a list of blocks; for a plain text response there's one block.
-    return response.content[0].text
+    # Response content is a list of blocks. Grab text from any text blocks;
+    # defensive against future block types (thinking, tool use, etc).
+    text_parts = [block.text for block in response.content if hasattr(block, "text")]
+    return "".join(text_parts)
 
 
 # ─────────────────────────────────────────────────────────────────────
